@@ -1,0 +1,60 @@
+
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+
+  # Prometheus itself
+  - job_name: "prometheus"
+    static_configs:
+      - targets:
+          - "localhost:9090"
+
+  # Kafka metrics (requires Kafka Exporter)
+  - job_name: "kafka"
+    static_configs:
+      - targets:
+          - "kafka-exporter:9308"
+
+  # Spark metrics (requires a Prometheus-compatible metrics endpoint)
+  - job_name: "spark"
+    metrics_path: "/metrics/prometheus/"
+    static_configs:
+      - targets:
+          - "spark:4040"
+
+  # Grafana
+  - job_name: "grafana"
+    static_configs:
+      - targets:
+          - "grafana:3000"
+
+  # PostgreSQL / TimescaleDB (requires PostgreSQL Exporter)
+  - job_name: "database"
+    static_configs:
+      - targets:
+          - "postgres-exporter:9187"
+
+  # TCP Connector
+  - job_name: "connector_tcp"
+    static_configs:
+      - targets:
+          - "connector_tcp:8500"
+
+  # Quality Control
+  - job_name: "quality_controll"
+    static_configs:
+      - targets:
+          - "quality_controll:8500"
+
+  # Database Manager
+  - job_name: "db_manager"
+    static_configs:
+      - targets:
+          - "db_manager:8500"
+
+  - job_name: 'docker-containers'
+    static_configs:
+      - targets: 
+        - 'docker-container-exporter:8000'
