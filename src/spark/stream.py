@@ -3,7 +3,7 @@ from pyspark.sql import SparkSession
 from pyspark.sql.functions import *
 from pyspark.sql.types import *
 
-# Spark Session erstellen
+# Create SparkSession
 spark = (
     SparkSession.builder
     .appName("KafkaStreaming")
@@ -12,7 +12,7 @@ spark = (
 
 spark.sparkContext.setLogLevel("WARN")
 
-# Daten aus Kafka lesen
+# Read from Kafka topic "quality-controll"
 kafka_stream = (
     spark.readStream
     .format("kafka")
@@ -27,22 +27,21 @@ kafka_stream = (
 jsom_schema = (
         StructType()
         .add("ip", StringType())
-        .add("value", StringType())
+        .add("temperature", StringType())
         .add("timestamp", FloatType())
     )
 
 
-# Kafka-Nachricht enthält zunächst Bytes
-# Wir wandeln den Nachrichteninhalt in einen String um
+# Transform the Kafka stream to extract the value and timestamp
 base_df = kafka_stream.selectExpr("CAST(value as STRING)", "timestamp")
 base_df.printSchema()
 
 messages = base_df.select(from_json(col("value"), jsom_schema).alias("Value"))
 messages.printSchema()
 
-exmessages = messages.selectExpr("value.ip","CAST(value.value AS INT) as value","value.timestamp")
+exmessages = messages.selectExpr("value.ip","CAST(value.temperature AS INT) as temperature","value.timestamp")
 exmessages.printSchema()
-# Ergebnisse ausgeben
+# Values are sent to the Kafka topic "aggregation" for further processing
 ds = exmessages \
     .selectExpr("to_json(struct(*)) AS value") \
     .select("value") \

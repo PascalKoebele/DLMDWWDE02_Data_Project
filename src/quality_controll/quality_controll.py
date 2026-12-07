@@ -16,33 +16,37 @@ def delivery_report(err, msg):
             f"{msg.topic()} [{msg.partition()}]"
         )
 
+def readfile(filename):
+    
+    with open(filename, "r") as f:
+        try:
+            ip = f.readline().strip()
+            port = int(f.readline())
+        except:
+            print("data could not be read")
+    return ip, port
 
 
 def main():
-    
-    filename = "Kafka_conn.txt"
-    with open(filename, "r") as f:
-        try:
-            kafka_ip = f.readline().strip()
-            kafka_port = int(f.readline())
-        except:
-            print("data could not be read")
+
+    kafka_ip, kafka_port = readfile("Kafka_conn.txt")
 
     print(sys.stderr, 'starting Consumer')
-    # Verbindung zu Kafka
+    # building the configuration for the Kafka consumer
     config = {
     "bootstrap.servers": f"{kafka_ip}:{kafka_port}",
     "group.id": "Temperature",
-    # Verhalten beim erstmaligen Lesen
+    # first message to read from the topic, "earliest" means from the beginning, "latest" means only new messages
     "auto.offset.reset": "earliest"
     }
-
     consumer = Consumer(config)
 
-    # Topic abonnieren
+    # subscribe to the topic "ingestion"
     consumer.subscribe(["ingestion"])
 
+
     print(sys.stderr, 'starting Producer')
+    # building the configuration for the Kafka producer
     config = {
         "bootstrap.servers": f"{kafka_ip}:{kafka_port}",
         "client.id": "quality-controll"
@@ -51,7 +55,6 @@ def main():
 
     while True:
         try:
-           # Auf neue Nachrichten warten
             msg = consumer.poll(1.0)
     
             if msg is None:
@@ -61,18 +64,19 @@ def main():
                 print("Kafka-Fehler:", msg.error())
                 continue
     
-            # Nachricht verarbeiten
+            # checking the message for missing values and replacing them with default values
             data = json.loads(msg.value().decode("utf-8"))
             if data["ip"] == "":
                 data["ip"] = "None"
             elif data["timestamp"] == "":
                 data["timestamp"] = time.time()
 
-            if data["value"] == "None" :
-                data["value"] = 0
+            if data["temperature"] == "None" :
+                data["temperature"] = 0
             else:
-                data["value"] = int(data["value"])
+                data["temperature"] = int(data["temperature"])
 
+            # sending the checked message to the topic "quality-controll"
             print(sys.stderr, 'checked "%s"' % data)
             producer.produce(
                 topic="quality-controll",

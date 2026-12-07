@@ -14,22 +14,20 @@ def delivery_report(err, msg):
             f"{msg.topic()} [{msg.partition()}]"
         )
 
-def main():
-    filename = "TCP_conn.txt"
+def readfile(filename):
+    
     with open(filename, "r") as f:
         try:
-            tcp_ip = f.readline().strip()
-            tcp_port = int(f.readline())
+            ip = f.readline().strip()
+            port = int(f.readline())
         except:
             print("data could not be read")
+    return ip, port
 
-    filename = "Kafka_conn.txt"
-    with open(filename, "r") as f:
-        try:
-            kafka_ip = f.readline().strip()
-            kafka_port = int(f.readline())
-        except:
-            print("data could not be read")
+def main():
+
+    tcp_ip, tcp_port = readfile("TCP_conn.txt")
+    kafka_ip, kafka_port = readfile("Kafka_conn.txt")
 
     # Create a TCP/IP socket
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -38,7 +36,8 @@ def main():
     sock.bind(server_address)
     sock.listen(1)
 
-    # Verbindung zu Kafka
+    print(sys.stderr, 'starting Producer')
+    # building the configuration for the Kafka producer
     config = {
         "bootstrap.servers": f"{kafka_ip}:{kafka_port}",
         "client.id": "connector-TCP"
@@ -56,14 +55,14 @@ def main():
                 data = connection.recv(16)
                 print(sys.stderr, 'received "%s"' % data, 'from', client_address)
                 if data:
-                    # Nachricht erstellen
+                    # Create a message with the received data and the current timestamp
                     message = {
                         "ip": client_address,
-                        "value": data.decode("utf-8"),
+                        "temperature": data.decode("utf-8"),
                         "timestamp": time.time()
                     }
         
-                    # Nachricht veröffentlichen
+                    # produce the message to the Kafka topic "ingestion"
                     producer.produce(
                         topic="ingestion",
                         key="connector",
@@ -71,7 +70,7 @@ def main():
                         callback=delivery_report
                     )
         
-                    # Warten, bis die Nachricht übertragen wurde
+                    # Wait for any outstanding messages to be delivered and delivery reports to be received
                     producer.flush()
                 else:
                     print(sys.stderr, 'no more data from', client_address)

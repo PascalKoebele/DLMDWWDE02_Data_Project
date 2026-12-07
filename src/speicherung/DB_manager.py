@@ -5,40 +5,40 @@ from sqlalchemy import create_engine, Column, Integer, Float, String, DateTime
 from sqlalchemy.orm import declarative_base, sessionmaker
 from prometheus_client import start_http_server
 
-# Datenbankverbindung
+# Database connection string
 DATABASE_URL = "postgresql+psycopg2://tsadmin:strongpassword123@database:5432/tsdb"
 
 engine = create_engine(DATABASE_URL, echo=True)
 
-# ORM-Basisklasse
+# ORM-Base-Class
 Base = declarative_base()
 
 
-# Tabellenmodell
+# Table definition
 class Temperature(Base):
     __tablename__ = "temperature"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     ip = Column(String(45), nullable=False)
-    temperatur = Column(Integer, nullable=False)
+    temperature = Column(Integer, nullable=False)
     timestamp = Column(Integer, nullable=False)
 
 
-# Tabelle erstellen, falls sie nicht existiert
+# Create the table in the database if it doesn't exist
 Base.metadata.create_all(engine)
 
-# Session erstellen
+# create a session factory
 Session = sessionmaker(bind=engine)
 
 
-# Datensatz speichern
-def insert_temperature(ip: str, temperatur: int, timestamp:int):
+# Saving temperature data to the database
+def insert_temperature(ip: str, temperature: int, timestamp:int):
     session = Session()
 
     try:
         entry = Temperature(
             ip=ip,
-            temperatur=temperatur,
+            temperature=temperatur,
             timestamp=timestamp
         )
 
@@ -53,7 +53,7 @@ def insert_temperature(ip: str, temperatur: int, timestamp:int):
         session.close()
 
 
-# Alle Datensätze abrufen
+# Get all temperature data from the database
 def get_temperatures():
     session = Session()
 
@@ -62,33 +62,36 @@ def get_temperatures():
     finally:
         session.close()
 
+def readfile(filename):
+    
+    with open(filename, "r") as f:
+        try:
+            ip = f.readline().strip()
+            port = int(f.readline())
+        except:
+            print("data could not be read")
+    return ip, port
 
 def main():
     
-    filename = "Kafka_conn.txt"
-    with open(filename, "r") as f:
-        try:
-            kafka_ip = f.readline().strip()
-            kafka_port = int(f.readline())
-        except:
-            print("data could not be read")
+
+    kafka_ip, kafka_port = readfile("Kafka_conn.txt")
 
     print(sys.stderr, 'starting Consumer')
-    # Verbindung zu Kafka
+    # building the configuration for the Kafka consumer
     config = {
     "bootstrap.servers": f"{kafka_ip}:{kafka_port}",
     "group.id": "Temperature",
-    # Verhalten beim erstmaligen Lesen
+    # first message to read from the topic, "earliest" means from the beginning, "latest" means only new messages
     "auto.offset.reset": "earliest"
     }
-
     consumer = Consumer(config)
-    # Topic abonnieren
+    
+    # subscribe to the topic "aggregation"
     consumer.subscribe(["aggregation"])
 
     while True:
         try:
-           # Auf neue Nachrichten warten
             msg = consumer.poll(1.0)
     
             if msg is None:
@@ -100,7 +103,7 @@ def main():
     
             # Nachricht verarbeiten
             data = json.loads(msg.value().decode("utf-8"))
-            insert_temperature(ip=data["ip"], temperatur=data["value"], timestamp=data["timestamp"])
+            insert_temperature(ip=data["ip"], temperature=data["value"], timestamp=data["timestamp"])
         except:
             break
 
