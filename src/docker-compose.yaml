@@ -189,7 +189,7 @@ services:
 
 
   db_manager:
-    build: ./speicherung
+    build: ./storage
     container_name: db_manager
     depends_on:
       kafka:
