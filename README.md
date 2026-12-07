@@ -18,7 +18,11 @@ Temperaturdaten.
 docker compose up
 ```
 * Um den beigelegten tester zu nutzen muss dieser mit der IP des Hostes intialisiert werden
-* dazu im ordner tester den nachfolgenden Befehl ausführen.
+* dazu im ordner tester das testerimage erstellt werden
+```
+docker build -t tester .
+```
+* und das image danach mit der richtigen IP laufen lassen
 ```
 docker run -d --name instanz1 -e SERVER_IP=<insert host ip> tester
 ```
@@ -28,6 +32,10 @@ docker run -d --name instanz1 -e SERVER_IP=<insert host ip> tester
 * Im src ordner docker compose ausführen
 ```
 docker compose up
+```
+* Grafana im Webbrowser öffnen
+```
+http://localhost:3000/d/ad2c869/tempcurve?orgId=1&from=now-5s&to=now&timezone=browser&refresh=5s
 ```
 * Zum herunterfahren:
 ```
