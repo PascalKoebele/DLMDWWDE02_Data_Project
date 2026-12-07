@@ -107,11 +107,11 @@ services:
       TIMESCALEDB_TELEMETRY: "off"
     
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
-      interval: 10s
-      retries: 5
-      start_period: 30s
-      timeout: 10s
+      test: ["CMD-SHELL", "pg_isready -U tsadmin -d tsdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
 
   prometheus:
     image: prom/prometheus:latest

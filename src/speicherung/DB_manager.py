@@ -1,14 +1,25 @@
 import sys
 from confluent_kafka import Consumer
+import psycopg2
+import time
 import json
 from sqlalchemy import create_engine, Column, Integer, Float, String, DateTime
 from sqlalchemy.orm import declarative_base, sessionmaker
 from prometheus_client import start_http_server
 
-# Database connection string
-DATABASE_URL = "postgresql+psycopg2://tsadmin:strongpassword123@database:5432/tsdb"
 
-engine = create_engine(DATABASE_URL, echo=True)
+print(f"Setting up Database connection...")
+while True:
+    try:
+        # Database connection string
+        psycopg2.connect("host=database dbname=tsdb user=tsadmin password=strongpassword123")
+        break
+    except Exception as e:
+        print(f"Database connection failed: {e}. Retrying in 5 seconds...")
+        time.sleep(5)
+
+DATABASE_URL = "postgresql+psycopg2://tsadmin:strongpassword123@database:5432/tsdb"
+engine = create_engine(DATABASE_URL,pool_pre_ping=True, echo=True)
 
 # ORM-Base-Class
 Base = declarative_base()
