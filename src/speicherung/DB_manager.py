@@ -49,7 +49,7 @@ def insert_temperature(ip: str, temperature: int, timestamp:int):
     try:
         entry = Temperature(
             ip=ip,
-            temperature=temperatur,
+            temperature=temperature,
             timestamp=timestamp
         )
 
