@@ -12,6 +12,7 @@ Temperaturdaten.
 ### Installieren
 
 * Repository herunterladen
+* Entzippen
 * Im src ordner docker compose ausführen
 ```
 docker compose up
