@@ -101,6 +101,9 @@ def main():
     # subscribe to the topic "aggregation"
     consumer.subscribe(["aggregation"])
 
+    
+    print(sys.stderr, 'ready to process messages')
+
     while True:
         try:
             msg = consumer.poll(1.0)
@@ -114,8 +117,9 @@ def main():
     
             # Nachricht verarbeiten
             data = json.loads(msg.value().decode("utf-8"))
-            insert_temperature(ip=data["ip"], temperature=data["value"], timestamp=data["timestamp"])
-        except:
+            insert_temperature(ip=data["ip"], temperature=data["temperature"], timestamp=data["timestamp"])
+        except Exception as e:
+            print(f"Error: {e}")
             break
 
         
